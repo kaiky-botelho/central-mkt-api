@@ -7,36 +7,101 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Usuario {
-  id           String       @id @default(uuid())
+// -------------------------------------------------
+// TABELA DE EMPRESAS (Para separar acessos e kits)
+// -------------------------------------------------
+model Empresa {
+  id           String          @id @default(uuid())
   nome         String
-  email        String       @unique
-  senha        String
-  perfil       Perfil       @default(MEMBRO)
-  publicacoes  Publicacao[] @relation("UsuarioPublicacoes")
-  criadoEm     DateTime     @default(now())
-  atualizadoEm DateTime     @updatedAt
+  usuarios     Usuario[]
+  kits         KitOnboarding[]
+  criadoEm     DateTime        @default(now())
+  atualizadoEm DateTime        @updatedAt
 }
 
+// -------------------------------------------------
+// TABELA DE USUÁRIOS (Atualizada)
+// -------------------------------------------------
+model Usuario {
+  id            String            @id @default(uuid())
+  nome          String
+  email         String            @unique
+  senha         String
+  perfil        Perfil            @default(MEMBRO)
+  
+  // Relação com Empresa (Opcional para não quebrar cadastros antigos)
+  empresaId     String?
+  empresa       Empresa?          @relation(fields: [empresaId], references: [id])
+  
+  // Histórico de quem movimentou os kits
+  movimentacoes MovimentacaoKit[]
+  
+  publicacoes   Publicacao[]      @relation("UsuarioPublicacoes")
+  criadoEm      DateTime          @default(now())
+  atualizadoEm  DateTime          @updatedAt
+}
+
+// -------------------------------------------------
+// TABELA DE PUBLICAÇÕES (Intacta)
+// -------------------------------------------------
 model Publicacao {
-  id               String           @id @default(uuid())
-  titulo           String
-  canal            String
-  formato          String
-  dataPlanejada    DateTime
-  dataPublicacao   DateTime?
-  status           StatusPublicacao @default(RASCUNHO)
-  legenda          String?          @db.Text
-  urlImagem        String?
-  linkPublicacao   String?
-  naoPlanejado     Boolean          @default(false)
-  autorId          String
-  autor            Usuario          @relation("UsuarioPublicacoes", fields: [autorId], references: [id])
-  criadoEm         DateTime         @default(now())
-  atualizadoEm     DateTime         @updatedAt
+  id              String           @id @default(uuid())
+  titulo          String
+  canal           String
+  formato         String
+  dataPlanejada   DateTime
+  dataPublicacao  DateTime?
+  status          StatusPublicacao @default(RASCUNHO)
+  legenda         String?          @db.Text
+  urlImagem       String?
+  linkPublicacao  String?
+  naoPlanejado    Boolean          @default(false)
+  autorId         String
+  autor           Usuario          @relation("UsuarioPublicacoes", fields: [autorId], references: [id])
+  criadoEm        DateTime         @default(now())
+  atualizadoEm    DateTime         @updatedAt
 
   @@index([dataPlanejada])
   @@index([status])
+}
+
+// -------------------------------------------------
+// NOVAS TABELAS DE GESTÃO DE ESTOQUE (KITS)
+// -------------------------------------------------
+model KitOnboarding {
+  id                String            @id @default(uuid())
+  nome              String            
+  quantidadeEstoque Int               @default(0)
+  
+  empresaId         String
+  empresa           Empresa           @relation(fields: [empresaId], references: [id])
+  
+  movimentacoes     MovimentacaoKit[]
+  
+  criadoEm          DateTime          @default(now())
+  atualizadoEm      DateTime          @updatedAt
+}
+
+model MovimentacaoKit {
+  id          String        @id @default(uuid())
+  quantidade  Int           
+  tipo        TipoMovimento 
+  
+  kitId       String
+  kit         KitOnboarding @relation(fields: [kitId], references: [id])
+  
+  usuarioId   String
+  usuario     Usuario       @relation(fields: [usuarioId], references: [id])
+  
+  criadoEm    DateTime      @default(now())
+}
+
+// -------------------------------------------------
+// ENUMS
+// -------------------------------------------------
+enum TipoMovimento {
+  ENTRADA // Quando a empresa compra mais kits e adiciona ao estoque
+  SAIDA   // Quando um kit é "montado" e entregue (desconto do estoque)
 }
 
 enum Perfil {
