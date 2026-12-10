@@ -59,6 +59,8 @@ app.get('/', (req, res) => {
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/publicacoes', require('./routes/publicacoes.routes'));
 app.use('/api/empresas', require('./routes/empresa.routes'));
+app.use('/api/itens', require('./routes/itens.routes'));
+app.use('/api/kits', require('./routes/kits.routes'));
 
 const PORT = process.env.PORT || 3333;
 app.listen(PORT, () => {

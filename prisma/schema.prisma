@@ -8,19 +8,20 @@ datasource db {
 }
 
 // -------------------------------------------------
-// TABELA DE EMPRESAS (Para separar acessos e kits)
+// TABELA DE EMPRESAS (Para separar acessos, itens e kits)
 // -------------------------------------------------
 model Empresa {
   id           String          @id @default(uuid())
   nome         String
   usuarios     Usuario[]
+  itens        ItemEstoque[]
   kits         KitOnboarding[]
   criadoEm     DateTime        @default(now())
   atualizadoEm DateTime        @updatedAt
 }
 
 // -------------------------------------------------
-// TABELA DE USUÁRIOS (Atualizada)
+// TABELA DE USUÁRIOS
 // -------------------------------------------------
 model Usuario {
   id            String            @id @default(uuid())
@@ -28,15 +29,13 @@ model Usuario {
   email         String            @unique
   senha         String
   perfil        Perfil            @default(MEMBRO)
-  
-  // Relação com Empresa (Opcional para não quebrar cadastros antigos)
+
   empresaId     String?
   empresa       Empresa?          @relation(fields: [empresaId], references: [id])
-  
-  // Histórico de quem movimentou os kits
+
   movimentacoes MovimentacaoKit[]
-  
   publicacoes   Publicacao[]      @relation("UsuarioPublicacoes")
+
   criadoEm      DateTime          @default(now())
   atualizadoEm  DateTime          @updatedAt
 }
@@ -45,63 +44,99 @@ model Usuario {
 // TABELA DE PUBLICAÇÕES (Intacta)
 // -------------------------------------------------
 model Publicacao {
-  id              String           @id @default(uuid())
-  titulo          String
-  canal           String
-  formato         String
-  dataPlanejada   DateTime
-  dataPublicacao  DateTime?
-  status          StatusPublicacao @default(RASCUNHO)
-  legenda         String?          @db.Text
-  urlImagem       String?
-  linkPublicacao  String?
-  naoPlanejado    Boolean          @default(false)
-  autorId         String
-  autor           Usuario          @relation("UsuarioPublicacoes", fields: [autorId], references: [id])
-  criadoEm        DateTime         @default(now())
-  atualizadoEm    DateTime         @updatedAt
+  id             String           @id @default(uuid())
+  titulo         String
+  canal          String
+  formato        String
+  dataPlanejada  DateTime
+  dataPublicacao DateTime?
+  status         StatusPublicacao @default(RASCUNHO)
+  legenda        String?          @db.Text
+  urlImagem      String?
+  linkPublicacao String?
+  naoPlanejado   Boolean          @default(false)
+  autorId        String
+  autor          Usuario          @relation("UsuarioPublicacoes", fields: [autorId], references: [id])
+  criadoEm       DateTime         @default(now())
+  atualizadoEm   DateTime         @updatedAt
 
   @@index([dataPlanejada])
   @@index([status])
 }
 
 // -------------------------------------------------
-// NOVAS TABELAS DE GESTÃO DE ESTOQUE (KITS)
+// ESTOQUE DE ITENS SOLTOS (Ex: Caneca, Caderno, Caneta)
 // -------------------------------------------------
-model KitOnboarding {
-  id                String            @id @default(uuid())
-  nome              String            
-  quantidadeEstoque Int               @default(0)
-  
+model ItemEstoque {
+  id                String    @id @default(uuid())
+  nome              String
+  quantidadeEstoque Int       @default(0)
+
   empresaId         String
-  empresa           Empresa           @relation(fields: [empresaId], references: [id])
-  
-  movimentacoes     MovimentacaoKit[]
-  
-  criadoEm          DateTime          @default(now())
-  atualizadoEm      DateTime          @updatedAt
+  empresa           Empresa   @relation(fields: [empresaId], references: [id])
+
+  kits              KitItem[]
+
+  criadoEm          DateTime  @default(now())
+  atualizadoEm      DateTime  @updatedAt
 }
 
+// -------------------------------------------------
+// RECEITA DO KIT (Agrupa os itens que compõem o kit)
+// -------------------------------------------------
+model KitOnboarding {
+  id            String            @id @default(uuid())
+  nome          String
+
+  empresaId     String
+  empresa       Empresa           @relation(fields: [empresaId], references: [id])
+
+  itens         KitItem[]
+  movimentacoes MovimentacaoKit[]
+
+  criadoEm      DateTime          @default(now())
+  atualizadoEm  DateTime          @updatedAt
+}
+
+// -------------------------------------------------
+// TABELA INTERMEDIÁRIA: Quais itens e quantidades vão no Kit
+// -------------------------------------------------
+model KitItem {
+  id                   String        @id @default(uuid())
+  quantidadeNecessaria Int           @default(1)
+
+  kitId                String
+  kit                  KitOnboarding @relation(fields: [kitId], references: [id], onDelete: Cascade)
+
+  itemId               String
+  item                 ItemEstoque   @relation(fields: [itemId], references: [id])
+
+  @@unique([kitId, itemId])
+}
+
+// -------------------------------------------------
+// HISTÓRICO DE KITS MONTADOS
+// -------------------------------------------------
 model MovimentacaoKit {
-  id          String        @id @default(uuid())
-  quantidade  Int           
-  tipo        TipoMovimento 
-  
-  kitId       String
-  kit         KitOnboarding @relation(fields: [kitId], references: [id])
-  
-  usuarioId   String
-  usuario     Usuario       @relation(fields: [usuarioId], references: [id])
-  
-  criadoEm    DateTime      @default(now())
+  id         String        @id @default(uuid())
+  quantidade Int
+  tipo       TipoMovimento @default(SAIDA)
+
+  kitId      String
+  kit        KitOnboarding @relation(fields: [kitId], references: [id])
+
+  usuarioId  String
+  usuario    Usuario       @relation(fields: [usuarioId], references: [id])
+
+  criadoEm   DateTime      @default(now())
 }
 
 // -------------------------------------------------
 // ENUMS
 // -------------------------------------------------
 enum TipoMovimento {
-  ENTRADA // Quando a empresa compra mais kits e adiciona ao estoque
-  SAIDA   // Quando um kit é "montado" e entregue (desconto do estoque)
+  ENTRADA
+  SAIDA
 }
 
 enum Perfil {
