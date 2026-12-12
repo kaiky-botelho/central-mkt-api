@@ -7,7 +7,7 @@ const swaggerJsDoc = require('swagger-jsdoc');
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 // Configuração base do Swagger com o esquema de segurança (Cadeado)
 const swaggerOptions = {
