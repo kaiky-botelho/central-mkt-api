@@ -3,15 +3,17 @@ const prisma = require('../prisma');
 module.exports = {
     async listar(req, res) {
         try {
+            if (!req.empresaId) {
+                return res.status(400).json({ erro: 'Usuário não vinculado a nenhuma empresa.' });
+            }
+
             const { mes, ano } = req.query;
-            let filtro = {};
+            const filtro = { empresaId: req.empresaId };
 
             if (mes && ano) {
                 const dataInicio = new Date(ano, mes - 1, 1);
                 const dataFim = new Date(ano, mes, 0, 23, 59, 59);
-                filtro = {
-                    dataPlanejada: { gte: dataInicio, lte: dataFim }
-                };
+                filtro.dataPlanejada = { gte: dataInicio, lte: dataFim };
             }
 
             const publicacoes = await prisma.publicacao.findMany({
@@ -31,6 +33,10 @@ module.exports = {
 
     async criar(req, res) {
         try {
+            if (!req.empresaId) {
+                return res.status(400).json({ erro: 'Usuário não vinculado a nenhuma empresa.' });
+            }
+
             const { titulo, canal, formato, dataPlanejada, legenda, autorId } = req.body;
 
             const novaPublicacao = await prisma.publicacao.create({
@@ -41,6 +47,7 @@ module.exports = {
                     dataPlanejada: new Date(dataPlanejada),
                     legenda,
                     autorId,
+                    empresaId: req.empresaId,
                     status: 'AGUARDANDO'
                 }
             });
@@ -54,10 +61,16 @@ module.exports = {
 
     async publicar(req, res) {
         try {
+            if (!req.empresaId) {
+                return res.status(400).json({ erro: 'Usuário não vinculado a nenhuma empresa.' });
+            }
+
             const { id } = req.params;
             const { dataPublicacao, urlImagem, linkPublicacao } = req.body;
 
-            const publicacao = await prisma.publicacao.findUnique({ where: { id } });
+            const publicacao = await prisma.publicacao.findFirst({
+                where: { id, empresaId: req.empresaId }
+            });
 
             if (!publicacao) {
                 return res.status(404).json({ erro: 'Publicação não encontrada.' });
@@ -90,8 +103,20 @@ module.exports = {
 
     async atualizar(req, res) {
         try {
+            if (!req.empresaId) {
+                return res.status(400).json({ erro: 'Usuário não vinculado a nenhuma empresa.' });
+            }
+
             const { id } = req.params;
             const { titulo, canal, formato, dataPlanejada, legenda, status } = req.body;
+
+            const existente = await prisma.publicacao.findFirst({
+                where: { id, empresaId: req.empresaId }
+            });
+
+            if (!existente) {
+                return res.status(404).json({ erro: 'Publicação não encontrada.' });
+            }
 
             const atualizada = await prisma.publicacao.update({
                 where: { id },
@@ -114,7 +139,20 @@ module.exports = {
 
     async excluir(req, res) {
         try {
+            if (!req.empresaId) {
+                return res.status(400).json({ erro: 'Usuário não vinculado a nenhuma empresa.' });
+            }
+
             const { id } = req.params;
+
+            const existente = await prisma.publicacao.findFirst({
+                where: { id, empresaId: req.empresaId }
+            });
+
+            if (!existente) {
+                return res.status(404).json({ erro: 'Publicação não encontrada.' });
+            }
+
             await prisma.publicacao.delete({ where: { id } });
             res.json({ mensagem: 'Publicação excluída com sucesso.' });
         } catch (erro) {

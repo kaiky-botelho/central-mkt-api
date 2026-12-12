@@ -8,12 +8,13 @@ datasource db {
 }
 
 // -------------------------------------------------
-// TABELA DE EMPRESAS (Para separar acessos, itens e kits)
+// TABELA DE EMPRESAS (Para separar acessos, publicações, itens e kits)
 // -------------------------------------------------
 model Empresa {
   id           String          @id @default(uuid())
   nome         String
   usuarios     Usuario[]
+  publicacoes  Publicacao[]
   itens        ItemEstoque[]
   kits         KitOnboarding[]
   criadoEm     DateTime        @default(now())
@@ -41,7 +42,7 @@ model Usuario {
 }
 
 // -------------------------------------------------
-// TABELA DE PUBLICAÇÕES (Intacta)
+// TABELA DE PUBLICAÇÕES (Isolada por empresa)
 // -------------------------------------------------
 model Publicacao {
   id             String           @id @default(uuid())
@@ -55,13 +56,19 @@ model Publicacao {
   urlImagem      String?
   linkPublicacao String?
   naoPlanejado   Boolean          @default(false)
+
   autorId        String
   autor          Usuario          @relation("UsuarioPublicacoes", fields: [autorId], references: [id])
+
+  empresaId      String?
+  empresa        Empresa?         @relation(fields: [empresaId], references: [id])
+
   criadoEm       DateTime         @default(now())
   atualizadoEm   DateTime         @updatedAt
 
   @@index([dataPlanejada])
   @@index([status])
+  @@index([empresaId])
 }
 
 // -------------------------------------------------
