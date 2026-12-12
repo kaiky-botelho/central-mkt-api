@@ -16,7 +16,10 @@ module.exports = {
 
             const publicacoes = await prisma.publicacao.findMany({
                 where: filtro,
-                orderBy: { dataPlanejada: 'asc' }
+                orderBy: { dataPlanejada: 'asc' },
+                include: {
+                    autor: { select: { id: true, nome: true } }
+                }
             });
 
             res.json(publicacoes);
@@ -28,7 +31,6 @@ module.exports = {
 
     async criar(req, res) {
         try {
-            // Tudo com "Id" minúsculo no final
             const { titulo, canal, formato, dataPlanejada, legenda, autorId } = req.body;
 
             const novaPublicacao = await prisma.publicacao.create({
@@ -38,7 +40,7 @@ module.exports = {
                     formato,
                     dataPlanejada: new Date(dataPlanejada),
                     legenda,
-                    autorId, // Tudo com "Id" minúsculo no final
+                    autorId,
                     status: 'AGUARDANDO'
                 }
             });
@@ -47,6 +49,77 @@ module.exports = {
         } catch (erro) {
             console.error(erro);
             res.status(500).json({ erro: 'Erro ao criar publicação.' });
+        }
+    },
+
+    async publicar(req, res) {
+        try {
+            const { id } = req.params;
+            const { dataPublicacao, urlImagem, linkPublicacao } = req.body;
+
+            const publicacao = await prisma.publicacao.findUnique({ where: { id } });
+
+            if (!publicacao) {
+                return res.status(404).json({ erro: 'Publicação não encontrada.' });
+            }
+
+            const dataReal = dataPublicacao ? new Date(dataPublicacao) : new Date();
+            const limiteDia = new Date(publicacao.dataPlanejada);
+            limiteDia.setHours(23, 59, 59, 999);
+
+            const statusCalculado = dataReal <= limiteDia
+                ? 'PUBLICADO_NO_PRAZO'
+                : 'PUBLICADO_COM_ATRASO';
+
+            const atualizada = await prisma.publicacao.update({
+                where: { id },
+                data: {
+                    dataPublicacao: dataReal,
+                    urlImagem: urlImagem || null,
+                    linkPublicacao: linkPublicacao || null,
+                    status: statusCalculado
+                }
+            });
+
+            res.json(atualizada);
+        } catch (erro) {
+            console.error(erro);
+            res.status(500).json({ erro: 'Erro ao registrar publicação.' });
+        }
+    },
+
+    async atualizar(req, res) {
+        try {
+            const { id } = req.params;
+            const { titulo, canal, formato, dataPlanejada, legenda, status } = req.body;
+
+            const atualizada = await prisma.publicacao.update({
+                where: { id },
+                data: {
+                    ...(titulo !== undefined && { titulo }),
+                    ...(canal !== undefined && { canal }),
+                    ...(formato !== undefined && { formato }),
+                    ...(dataPlanejada !== undefined && { dataPlanejada: new Date(dataPlanejada) }),
+                    ...(legenda !== undefined && { legenda }),
+                    ...(status !== undefined && { status })
+                }
+            });
+
+            res.json(atualizada);
+        } catch (erro) {
+            console.error(erro);
+            res.status(500).json({ erro: 'Erro ao atualizar publicação.' });
+        }
+    },
+
+    async excluir(req, res) {
+        try {
+            const { id } = req.params;
+            await prisma.publicacao.delete({ where: { id } });
+            res.json({ mensagem: 'Publicação excluída com sucesso.' });
+        } catch (erro) {
+            console.error(erro);
+            res.status(500).json({ erro: 'Erro ao excluir publicação.' });
         }
     }
 };

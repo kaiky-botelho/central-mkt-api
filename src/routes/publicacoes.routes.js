@@ -55,7 +55,12 @@ const publicacaoController = require('../controllers/publicacaoController');
  *       201:
  *         description: Publicação criada com sucesso
  */
+
 router.get('/', publicacaoController.listar);
 router.post('/', publicacaoController.criar);
+router.patch('/:id/publicar', publicacaoController.publicar);
+router.put('/:id', publicacaoController.atualizar);
+router.delete('/:id', publicacaoController.excluir);
 
+module.exports = router;
 module.exports = router;
