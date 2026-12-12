@@ -20,8 +20,8 @@ const swaggerOptions = {
         },
         servers: [
             {
-                url: 'http://localhost:3333',
-                description: 'Servidor Local',
+                url: '/',
+                description: 'Servidor atual (Render ou Local)',
             },
         ],
         components: {
@@ -52,6 +52,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
 app.get('/api/status', (req, res) => {
     res.json({ status: 'Central MKT API rodando perfeitamente!' });
 });
+
 app.get('/', (req, res) => {
     res.redirect('/api-docs');
 });
