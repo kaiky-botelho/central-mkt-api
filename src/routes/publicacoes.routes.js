@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const publicacaoController = require('../controllers/publicacaoController');
-const verificarToken = require('../middlewares/authMiddleware');
+const verificarToken = require('../middlewares/auth');
 
 router.use(verificarToken);
 
