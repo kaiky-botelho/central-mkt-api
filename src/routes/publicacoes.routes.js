@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const publicacaoController = require('../controllers/publicacaoController');
+const verificarToken = require('../middlewares/auth');
+
+router.use(verificarToken);
 
 /**
  * @swagger
@@ -62,5 +65,4 @@ router.patch('/:id/publicar', publicacaoController.publicar);
 router.put('/:id', publicacaoController.atualizar);
 router.delete('/:id', publicacaoController.excluir);
 
-module.exports = router;
 module.exports = router;
