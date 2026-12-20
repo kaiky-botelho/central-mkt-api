@@ -13,6 +13,7 @@ datasource db {
 model Empresa {
   id           String          @id @default(uuid())
   nome         String
+  redesSociais String[]        @default(["Instagram", "LinkedIn", "Facebook", "Portal"])
   usuarios     Usuario[]
   publicacoes  Publicacao[]
   itens        ItemEstoque[]
